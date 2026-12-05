@@ -15,18 +15,22 @@
 
 WODDS Web is the browser version of [WODDS](../wodds). A single headless server (`wodds-server`) talks to DDS, and the UI runs in any browser on the network, so there is nothing to install on the machines that only need to look at a topic.
 
-Several people can use it at the same time. Each browser tab is its own session with its own sections, and all sessions share one DDS participant. Every section gets its own DataReader, so what one person monitors never affects anyone else.
+The server **discovers the topics of the domain by itself**. Start it next to your applications and every topic they publish or subscribe shows up in the sidebar, with its type and QoS. There is no IDL file to copy and nothing to rebuild.
+
+Several people can use it at the same time. Each browser tab is its own session with its own DataReaders, so what one person monitors never affects anyone else.
 
 ![WODDS Web in dark mode, publishing at 1 Hz](docs/preview-dark.png)
 
 ## Features
 
-- **Publish** a JSON sample continuously at up to 100 Hz; the editor locks while a section is publishing
-- **Monitor in real time**: every section subscribes to its topic as soon as it exists, and samples are pushed to the browser the moment OpenDDS delivers them
+- **Automatic discovery**: the sidebar lists every topic that another application uses, as soon as it is found
+- **Tabs**: click a topic to open it in a tab; only the open tabs listen, so a domain with many busy topics costs nothing until you look at one
+- **Monitor in real time**: samples are pushed to the browser the moment OpenDDS delivers them, also for the tabs in the background
+- **Publish** a JSON sample once, or continuously at up to 100 Hz; the editor starts with the default JSON of the discovered type
 - **Lock / unlock** a Monitor to freeze what is on screen, and view samples as a table or as read-only JSON with one-click copy
-- **Sections** keep a topic, its JSON and its frequency together; save one to a file and load it elsewhere
-- **Import** a `.json` file straight into the editor, or generate the default JSON of a topic
-- **QoS at a glance**: reliability, durability and liveliness of the selected topic
+- **Import** a `.json` file straight into the editor, or save a topic with its JSON and frequency to a file
+- **QoS at a glance**: reliability, durability and liveliness, copied from the application that uses the topic
+- **Type conflict warning**: a `!` marks a topic that applications use with different type structures
 - **Flexible layout**: hide the sidebar, the Publisher or the Monitor, and drag the splitters
 - **Light and dark mode**
 
@@ -72,7 +76,44 @@ cd build && ./wodds-server
 
 Then open `http://localhost:6968`. Set `WODDS_PORT` to use another port.
 
-## Add your topics
+The server joins **domain 0**. `rtps.ini` must give it a discovery setup that reaches your applications.
+
+## Automatic discovery
+
+### Using it
+
+1. **Open the page.** The sidebar fills with the topics found in the domain. Nothing is listening yet.
+2. **Click a topic.** It opens in a tab and the server creates a DataReader for it. Samples appear in the Monitor.
+3. **Open more topics.** Every open tab keeps listening in the background, so its history is there when you come back.
+4. **Close a tab** to stop listening. If the tab is publishing, that stops too.
+
+Right-click a tab for more:
+
+| Menu | Action |
+| --- | --- |
+| Reload tab | Start over with a new DataReader and an empty Monitor |
+| Close other tabs | Close every tab except this one |
+| Close all tabs | Close every tab |
+
+The refresh button at the top of the sidebar restarts discovery from scratch. Use it to drop the topics of an application that crashed. It closes the tabs of every connected browser.
+
+### How it works
+
+- The server watches the publications and subscriptions that other applications announce in the domain.
+- For each new topic it asks the remote application for the complete type structure (XTypes), then builds a dynamic type from it. No generated code is involved.
+- QoS and partition are copied from the remote endpoint, so the server's own writer and readers match it.
+- One DataWriter per topic is shared by every session. DataReaders are created per tab and deleted when the tab closes.
+
+### Limitations
+
+- **A topic needs complete type information.** It stays hidden until one of its applications sends the full type structure. Applications that only learned the type from discovery themselves (e.g. opendds-monitor) cannot provide it.
+- **Only applications that are alive are found.** A topic appears once an application publishes or subscribes to it.
+- **One type structure per topic.** When applications disagree on the type, the server uses one of them; the others do not exchange samples with it.
+- **Open tabs are not saved.** They are gone after a page reload or a refresh of the topics.
+
+## Manual topics
+
+The switch in the top right opens `/manual`, the older mode: the topics come from `topics.yaml` and are compiled in. Use it for a topic that no running application provides yet.
 
 1. Put the IDL file in `idl/` (one topic per file).
 2. List the topic and its QoS in `topics.yaml`.
@@ -88,13 +129,15 @@ Then open `http://localhost:6968`. Set `WODDS_PORT` to use another port.
       kind: transient
 ```
 
+On this page you create the sections yourself, pick a topic for each one, and they are saved in the browser. Every section listens to its topic as soon as it exists.
+
 ## Keyboard shortcuts
 
 | Shortcut | Action |
 | --- | --- |
 | `Ctrl` + `Enter` | Send once |
 | `Ctrl` + `Shift` + `Enter` | Start / stop publish |
-| `Ctrl` + `P` | Search section |
+| `Ctrl` + `P` | Search topic / section |
 | `Ctrl` + `B` | Show / hide sidebar |
 
 ## Develop
@@ -107,13 +150,14 @@ cd web && npm run dev
 
 ```
 .
-├── idl/                 # IDL type definitions (one topic per file)
-├── topics.yaml          # Topics to create + their QoS
+├── idl/                 # Manual page: IDL type definitions (one topic per file)
+├── topics.yaml          # Manual page: topics to create + their QoS
 ├── rtps.ini             # OpenDDS domain participant / transport config
-├── generate.py          # Generates src/generated.hpp from idl/
+├── generate.py          # Manual page: generates src/generated.hpp from idl/
 ├── src/
-│   ├── server.cpp       # HTTP + WebSocket server, sessions, publish, one DataReader + listener per section
-│   ├── core.hpp         # Topic loading (one writer per topic, readers are created on demand)
+│   ├── server.cpp       # HTTP + WebSocket server, sessions, publish, one DataReader + listener per tab / section
+│   ├── discovery.hpp    # Automatic discovery: finds the topics of the domain and builds their dynamic types
+│   ├── core.hpp         # Manual page: topic loading (one writer per topic, readers are created on demand)
 │   ├── publish.hpp      # JSON array -> samples
 │   └── qos.hpp          # QoS parsing (topics.yaml) and labels
 ├── web/                 # Browser UI (Vue 3, TypeScript, Tailwind CSS)
