@@ -1,0 +1,6 @@
+build
+.cache
+src/generated.hpp
+web/node_modules
+web/dist
+.claude

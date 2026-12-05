@@ -1,0 +1,14 @@
+# Local build output and tooling
+build
+.cache
+.git
+
+# Generated files (generated.hpp is rebuilt from idl/)
+src/generated.hpp
+web/node_modules
+web/dist
+
+# Container files
+Dockerfile
+.dockerignore
+run-wodds-server.sh

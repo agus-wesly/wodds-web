@@ -1,0 +1,160 @@
+@import "tailwindcss";
+
+/* Same fonts as the GUI (see Theme::FontFile in src/theme.h) */
+@font-face {
+  font-family: "Inter";
+  font-weight: 400;
+  src: url("../../fonts/Inter-Regular.otf") format("opentype");
+}
+@font-face {
+  font-family: "Inter";
+  font-weight: 600;
+  src: url("../../fonts/Inter-SemiBold.otf") format("opentype");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-weight: 400;
+  src: url("../../fonts/JetBrainsMono-Regular.ttf") format("truetype");
+}
+
+/* Tokens copied from src/theme.h (Theme::Color, Theme::Size, SetupMyTheme).
+   Used as Tailwind classes, e.g. bg-surface, text-muted, border-border, rounded-frame. */
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Surfaces, from darkest to lightest */
+  --color-bg: #1c1c1c;
+  --color-surface: #212121;
+  --color-field: #262626;
+  --color-hover: #2c2c2c;
+  --color-active: #333333;
+  --color-border: #2e2e2e;
+
+  /* Text */
+  --color-text: #e6e6e6;
+  --color-muted: #8c8c8c;
+  --color-on-accent: #1c1c1c;
+
+  /* Accent */
+  --color-accent: #f0b03e;
+  --color-accent-hover: #f5bf5c;
+  --color-accent-active: #d99a2b;
+
+  /* Semantic */
+  --color-success: #3fa56f;
+  --color-success-hover: #4cb782;
+  --color-danger: #c9443d;
+  --color-danger-hover: #e5534b;
+  --color-info: #3f7fb8;
+  --color-info-hover: #5b9bd5;
+
+  /* JSON editor syntax highlighting */
+  --color-json-key: #9cdcfe;
+  --color-json-string: #e6c07b;
+  --color-json-number: #c792ea;
+  --color-json-keyword: #f07178;
+
+  /* Rounding */
+  --radius-window: 6px;
+  --radius-frame: 5px;
+}
+/* Light theme: same tokens, different values. Selected by <html data-theme="light"> (see store.ts). */
+:root[data-theme="light"] {
+  --color-bg: #ffffff;
+  --color-surface: #f4f4f5;
+  --color-field: #f4f4f5;
+  --color-hover: #e8e8ea;
+  --color-active: #dcdcdf;
+  --color-border: #d6d6d9;
+
+  --color-text: #1f1f1f;
+  --color-muted: #6e6e73;
+  --color-on-accent: #1c1c1c;
+
+  --color-accent: #c98a14;
+  --color-accent-hover: #b57a0e;
+  --color-accent-active: #a06b0a;
+
+  --color-success: #2f8f5b;
+  --color-success-hover: #3fa56f;
+  --color-danger: #c9443d;
+  --color-danger-hover: #d1362e;
+  --color-info: #2f6fa8;
+  --color-info-hover: #3f7fb8;
+
+  --color-json-key: #0451a5;
+  --color-json-string: #a31515;
+  --color-json-number: #098658;
+  --color-json-keyword: #0000ff;
+
+  color-scheme: light;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  overflow: hidden;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 15px; /* Theme::Size::FontBase */
+  scrollbar-color: var(--color-active) transparent;
+}
+
+::selection {
+  background: rgb(240 176 62 / 0.25);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  border-radius: 6px;
+  background: var(--color-active);
+}
+
+/* Counterpart of the ImGui widgets (FramePadding 10x7, FrameRounding 5, 1px border) */
+@layer components {
+  .btn {
+    @apply inline-flex cursor-pointer items-center justify-center rounded-frame border border-border bg-field px-2.5 py-[7px] leading-none whitespace-nowrap select-none hover:bg-hover active:bg-active disabled:pointer-events-none disabled:opacity-40;
+  }
+  .btn-primary {
+    @apply border-transparent bg-accent text-on-accent hover:bg-accent-hover active:bg-accent-active;
+  }
+  .btn-success {
+    @apply border-transparent bg-success hover:bg-success-hover active:bg-success;
+  }
+  .btn-danger {
+    @apply border-transparent bg-danger hover:bg-danger-hover active:bg-danger;
+  }
+  .btn-info {
+    @apply border-transparent bg-info text-white hover:bg-info-hover active:bg-info;
+  }
+  /* Square button that holds a single 16px icon */
+  .btn-icon {
+    @apply size-8 shrink-0 p-0;
+  }
+  .btn-ghost {
+    @apply border-transparent bg-transparent hover:bg-hover active:bg-active;
+  }
+  .field {
+    @apply rounded-frame border border-border bg-field px-2.5 py-[7px] leading-none outline-none hover:bg-hover focus:bg-active;
+  }
+  /* Selectable row (ImGui::Selectable) */
+  .selectable {
+    @apply cursor-pointer rounded-[3px] select-none hover:bg-hover;
+  }
+  .selectable-active {
+    @apply bg-active hover:bg-active;
+  }
+}
